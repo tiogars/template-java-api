@@ -2,6 +2,10 @@
 
 Java API for template components
 
+[Github repository](https://github.com/tiogars/template-java-api)
+
+[Issues](https://github.com/tiogars/template-java-api/issues)
+
 ## Dépendances privées (GitHub Packages)
 
 Le projet consomme la bibliothèque [`fr.tiogars:core`](https://github.com/tiogars/core-java) publiée sur le registre Maven GitHub Packages (`https://maven.pkg.github.com/tiogars/core-java`, dépôt déclaré avec l'id `github` dans le `pom.xml`).

@@ -17,11 +17,11 @@ checkstyle:
 build:
 	mvn -f pom.xml package
 
-run:
-	mvn -f pom.xml -pl api spring-boot:run
-
 clean:
 	mvn -f pom.xml clean
 
 site:
 	mvn -f pom.xml site
+
+pmd:
+	mvn -f pom.xml pmd:check
