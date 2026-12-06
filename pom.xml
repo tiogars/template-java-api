@@ -22,7 +22,7 @@
         <maven.checkstyle.version>3.6.0</maven.checkstyle.version>
         <jacoco.version>0.8.14</jacoco.version>
         <maven.javadoc.version>3.12.0</maven.javadoc.version>
-        <maven.jxr.version>3.3.0</maven.jxr.version>
+        <maven.jxr.version>3.6.0</maven.jxr.version>
         <maven.pmd.version>3.28.0</maven.pmd.version>
         <maven.project-info-reports.version>3.9.0</maven.project-info-reports.version>
         <maven.site.version>4.0.0-M16</maven.site.version>
