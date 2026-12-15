@@ -14,5 +14,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Outcome of a bulk deletion.")
 public record DeleteSelectedResponse(
         @Schema(description = "Identifiers that were deleted.", requiredMode = Schema.RequiredMode.REQUIRED) List<Long> deletedIds,
-        @Schema(description = "Identifiers that were not found or are protected from deletion.", requiredMode = Schema.RequiredMode.REQUIRED) List<Long> skippedIds) {
+        @Schema(description = "Identifiers that were not found or are protected from deletion.",
+                requiredMode = Schema.RequiredMode.REQUIRED) List<Long> skippedIds) {
 }
