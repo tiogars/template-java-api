@@ -6,6 +6,13 @@ Java API for template components
 
 [Issues](https://github.com/tiogars/template-java-api/issues)
 
+## Checkstyle
+
+Exécuter `mvn -f pom.xml checkstyle:check` pour vérifier le style des sources Java.
+Les règles privilégient les imports, le nommage et les erreurs courantes, sans
+imposer de Javadoc exhaustive ni le mot-clé `final` sur chaque paramètre.
+La longueur maximale des lignes est de 150 caractères, hors imports et packages.
+
 ## Dépendances privées (GitHub Packages)
 
 Le projet consomme la bibliothèque [`fr.tiogars:core`](https://github.com/tiogars/core-java) publiée sur le registre Maven GitHub Packages (`https://maven.pkg.github.com/tiogars/core-java`, dépôt déclaré avec l'id `github` dans le `pom.xml`).
