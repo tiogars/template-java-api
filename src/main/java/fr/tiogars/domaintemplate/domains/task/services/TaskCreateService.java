@@ -65,7 +65,7 @@ public class TaskCreateService
     @Transactional
     public Optional<Task> create(CreateTaskRequest request) {
         return createIfAbsent(toCreation(request))
-                .map(creation -> toRecord(creation.entity()));
+                .map(creation -> TaskFindAllService.toRecord(creation.entity()));
     }
 
     /**
@@ -105,19 +105,5 @@ public class TaskCreateService
                 request.dueDate(), request.assignedTo());
         return new TaskCreation(
                 entity, request.tagIds(), request.nomenclatureId());
-    }
-
-    private static Task toRecord(TaskEntity entity) {
-        return new Task(
-                entity.getId(),
-                entity.getCode(),
-                entity.getLabel(),
-                entity.getDescription(),
-                entity.getCreatedDate(),
-                entity.getLastModifiedDate(),
-                entity.getCreatedBy(),
-                entity.getLastModifiedBy(),
-                entity.getStatus(), entity.getPriority(), entity.getDueDate(), entity.getAssignedTo(),
-                entity.getTagIds(), entity.getNomenclatureId());
     }
 }
