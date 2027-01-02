@@ -34,22 +34,28 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.FilterChainProxy;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import fr.tiogars.domaintemplate.domains.task.entities.TaskEntity;
 import fr.tiogars.domaintemplate.domains.task.repositories.TaskRepository;
+import fr.tiogars.domaintemplate.settings.mcp.McpAccessService;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.mcp.task-write-enabled=true")
 @AutoConfigureMockMvc(addFilters = false)
 @Testcontainers
 @Tag("Layer1")
@@ -67,6 +73,15 @@ class TaskAuditingL1Test {
 
     @Autowired
     private TaskRepository repository;
+
+    @Autowired
+    private McpAccessService mcpAccess;
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    private FilterChainProxy security;
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) throws SQLException, IOException {
@@ -95,6 +110,67 @@ class TaskAuditingL1Test {
         jdbc.update("UPDATE nomenclatures SET parent_id = NULL");
         jdbc.update("DELETE FROM nomenclatures");
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void mcpSupportsTheTaskLifecycleAndAuditsWrites() throws Exception {
+        SecurityContextHolder.clearContext();
+        MockMvc mcp = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        String bearer = "Bearer " + mcpAccess.rotate();
+        try {
+            mcp.perform(mcpCall("create_task", """
+                    {"task":{"code":"MCP-DEMO","label":"Example"}}
+                    """)).andExpect(status().isUnauthorized());
+            mcp.perform(mcpCall("create_task", """
+                    {"task":{"code":"MCP-DEMO","label":" ","nomenclatureId":-1}}
+                    """).header(HttpHeaders.AUTHORIZATION, bearer))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.result.isError").value(true));
+            String created = callMcp(mcp, bearer, "create_task", """
+                    {"task":{"code":"MCP-DEMO","label":"Example","status":"IN_PROGRESS","dueDate":"2027-01-31"}}
+                    """);
+            long id = JsonPath.<Number>read(created, "$.task.id").longValue();
+            assertEquals("mcp", JsonPath.<String>read(created, "$.task.createdBy"));
+            assertEquals("2027-01-31", JsonPath.<String>read(created, "$.task.dueDate"));
+            mcp.perform(mcpCall("create_task", """
+                    {"task":{"code":"MCP-DEMO","label":"Duplicate"}}
+                    """).header(HttpHeaders.AUTHORIZATION, bearer))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.result.isError").value(true));
+
+            String idArguments = "{\"id\":" + id + "}";
+            String current = callMcp(mcp, bearer, "get_task", idArguments);
+            assertEquals("Example", JsonPath.<String>read(current, "$.task.label"));
+            String updated = callMcp(mcp, bearer, "update_task", """
+                    {"id":%d,"task":{"label":"Updated"}}
+                    """.formatted(id));
+            assertEquals("Updated", JsonPath.<String>read(updated, "$.task.label"));
+            assertEquals("MCP-DEMO", JsonPath.<String>read(updated, "$.task.code"));
+            assertEquals("TODO", JsonPath.<String>read(updated, "$.task.status"));
+            assertEquals("mcp", JsonPath.<String>read(updated, "$.task.lastModifiedBy"));
+
+            String deleted = callMcp(mcp, bearer, "delete_task", idArguments);
+            assertTrue(JsonPath.<Boolean>read(deleted, "$.deleted"));
+            mcp.perform(mcpCall("get_task", idArguments).header(HttpHeaders.AUTHORIZATION, bearer))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.result.isError").value(true));
+            assertEquals("mcp", jdbc.queryForObject("SELECT deleted_by FROM tasks WHERE id = ?", String.class, id));
+        } finally {
+            mcpAccess.revoke();
+        }
+    }
+
+    private static String callMcp(MockMvc mcp, String bearer, String name, String arguments) throws Exception {
+        String response = mcp.perform(mcpCall(name, arguments).header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(!Boolean.TRUE.equals(JsonPath.<Boolean>read(response, "$.result.isError")), response);
+        return JsonPath.read(response, "$.result.content[0].text");
+    }
+
+    private static MockHttpServletRequestBuilder mcpCall(String name, String arguments) {
+        return post("/mcp").contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
+                .content("""
+                        {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"%s","arguments":%s}}
+                        """.formatted(name, arguments));
     }
 
     @Test

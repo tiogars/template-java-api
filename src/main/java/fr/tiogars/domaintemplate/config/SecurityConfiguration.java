@@ -42,6 +42,7 @@ class SecurityConfiguration {
                         .requestMatchers("/api/v1/auth/users", "/api/v1/auth/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/auth/roles", "/api/v1/auth/roles/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/auth/me").authenticated()
+                        .requestMatchers("/api/v1/settings/mcp").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/settings/user/anonymous").permitAll()
                         .requestMatchers("/api/v1/settings/user/anonymous", "/api/v1/settings/user/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/settings/user/me").hasAnyRole("ADMIN", "USER")

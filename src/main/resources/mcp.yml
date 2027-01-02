@@ -1,0 +1,16 @@
+app:
+  mcp:
+    task-write-enabled: ${APP_MCP_TASK_WRITE_ENABLED:false}
+
+spring:
+  ai:
+    mcp:
+      server:
+        name: domaintemplate-api
+        protocol: STATELESS
+        streamable-http:
+          mcp-endpoint: /mcp
+        capabilities:
+          completion: false
+          prompt: false
+          resource: false

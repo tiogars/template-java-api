@@ -7,3 +7,7 @@ app:
     expiration-seconds: 3600
   cors:
     allowed-origins: http://localhost:5173
+
+spring:
+  config:
+    import: classpath:mcp.yml

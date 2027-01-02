@@ -28,9 +28,22 @@
         <maven.site.version>4.0.0-M16</maven.site.version>
         <maven.surefire.version>3.7.0</maven.surefire.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <spring-ai.version>2.0.4</spring-ai.version>
         <jjwt.version>0.13.0</jjwt.version>
         <okhttp.version>4.12.0</okhttp.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -45,6 +58,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
